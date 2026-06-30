@@ -1,0 +1,13 @@
+thread_config:
+  main_thread:
+    core: 7
+    policy: 1
+    priority: 98
+
+can_config:
+  interfaces:
+    # --- 차체용 CAN ---
+    - {name: "can4", id: 0}
+    - {name: "can5", id: 1}
+    - {name: "can6", id: 2}
+    - {name: "can7", id: 3}
