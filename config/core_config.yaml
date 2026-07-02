@@ -11,3 +11,18 @@ can_config:
     - {name: "can5", id: 1}
     - {name: "can6", id: 2}
     - {name: "can7", id: 3}
+
+drive_config:
+  # cmd_vel 경로 전용. joy 경로(x40000)와 무관. 출처: docs/Interface-Contract.md
+  track_gauge_m: 0.3672
+  sprocket_radius_m: 0.105
+  k_cmd_per_radps: 1000.0     # 미보정 placeholder - 보정 절차 후 갱신
+  k_calibrated: false          # true로 바꾸기 전까지 기동 시 WARN
+  invert_right: true
+  invert_angular: false
+  clamp_enabled: false         # 1단계 관찰 모드
+  max_track_mps: 2.0
+  max_abs_cmd: 10000000
+  joy_deadzone: 0.05
+  joy_active_window_s: 1.0
+  cmdvel_watchdog_s: 0.3

@@ -25,6 +25,7 @@ MainActiveNode::MainActiveNode() : Node("Main_Active") {
   // Load configurations from YAML
   ThreadConfig thread_config = loadThreadConfig();
   CANConfig can_config = loadCANConfig();
+  drive_params_ = loadDriveConfig();
 
   Publish_timer = this->create_wall_timer(
       10ms, std::bind(&MainActiveNode::publishMessage,
@@ -223,6 +224,45 @@ MainActiveNode::CANConfig MainActiveNode::loadCANConfig() {
     };
   }
   return config;
+}
+
+DriveParams MainActiveNode::loadDriveConfig() {
+  DriveParams p;  // 실패 시 헤더 기본값 사용
+  bool k_calibrated = false;
+  try {
+    std::string dir = ament_index_cpp::get_package_share_directory("drokck");
+    YAML::Node y = YAML::LoadFile(dir + "/config/core_config.yaml");
+    if (y["drive_config"]) {
+      auto d = y["drive_config"];
+      if (d["track_gauge_m"])      p.track_gauge_m     = d["track_gauge_m"].as<double>();
+      if (d["sprocket_radius_m"])  p.sprocket_radius_m = d["sprocket_radius_m"].as<double>();
+      if (d["k_cmd_per_radps"])    p.k_cmd_per_radps   = d["k_cmd_per_radps"].as<double>();
+      if (d["k_calibrated"])       k_calibrated        = d["k_calibrated"].as<bool>();
+      if (d["invert_right"])       p.invert_right      = d["invert_right"].as<bool>();
+      if (d["invert_angular"])     p.invert_angular    = d["invert_angular"].as<bool>();
+      if (d["clamp_enabled"])      p.clamp_enabled     = d["clamp_enabled"].as<bool>();
+      if (d["max_track_mps"])      p.max_track_mps     = d["max_track_mps"].as<double>();
+      if (d["max_abs_cmd"])        p.max_abs_cmd       = d["max_abs_cmd"].as<int>();
+      if (d["joy_deadzone"])       joy_deadzone_       = d["joy_deadzone"].as<double>();
+      if (d["joy_active_window_s"]) joy_active_window_s_ = d["joy_active_window_s"].as<double>();
+      if (d["cmdvel_watchdog_s"])  cmdvel_watchdog_s_  = d["cmdvel_watchdog_s"].as<double>();
+    } else {
+      RCLCPP_WARN(this->get_logger(), "drive_config missing - using built-in defaults");
+    }
+  } catch (const std::exception &e) {
+    RCLCPP_ERROR(this->get_logger(), "drive_config load error: %s - using defaults", e.what());
+  }
+  RCLCPP_INFO(this->get_logger(),
+    "[drive_config] gauge=%.4f r=%.3f K=%.1f inv_r=%d inv_w=%d clamp=%d watchdog=%.2fs",
+    p.track_gauge_m, p.sprocket_radius_m, p.k_cmd_per_radps,
+    p.invert_right, p.invert_angular, p.clamp_enabled, cmdvel_watchdog_s_);
+  if (!k_calibrated) {
+    RCLCPP_WARN(this->get_logger(),
+      "K_CMD_PER_RADPS is an UNCALIBRATED placeholder (%.1f). "
+      "Run calibration (docs/Interface-Contract.md) before trusting m/s.",
+      p.k_cmd_per_radps);
+  }
+  return p;
 }
 
 void MainActiveNode::joy_callback(const sensor_msgs::msg::Joy::SharedPtr msg) {

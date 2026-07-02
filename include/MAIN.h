@@ -54,8 +54,10 @@
 // #include "CRobot/CRobot.h"
 
 #include "RMD_COMMAND.h"
+#include "CMDVEL_CONVERT.h"
 
 #include <yaml-cpp/yaml.h>
+#include <atomic>
 
 #define PI 3.14159265359
 #define PI2 6.28318530718
@@ -252,6 +254,13 @@ private:
         };
         std::vector<Interface> interfaces;
     };
+
+    // cmd_vel 경로 설정 (joy 경로와 독립)
+    DriveParams drive_params_;
+    double joy_deadzone_ = 0.05;
+    double joy_active_window_s_ = 1.0;
+    double cmdvel_watchdog_s_ = 0.3;
+    DriveParams loadDriveConfig();
 
     ThreadConfig loadThreadConfig();
     CANConfig loadCANConfig();
